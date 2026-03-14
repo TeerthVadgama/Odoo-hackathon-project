@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — IMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0d0f14;--surface:#151820;--surface2:#1c2030;--border:#252a3a;
+    --accent:#4f8ef7;--accent2:#7c5cfc;--green:#22d3a0;--red:#f45c7f;
+    --yellow:#f0b429;--text:#e8ecf5;--muted:#6b7494;--sidebar-w:220px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh;display:flex}
+  .sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+  .logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.5px}
+  .logo span{color:var(--accent)}
+  .logo small{display:block;font-size:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+  .nav{flex:1;padding:12px 0;overflow-y:auto}
+  .nav-section{padding:16px 20px 6px;font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;transition:all .18s;color:var(--muted);font-size:13.5px;border-left:3px solid transparent;margin:1px 0}
+  .nav-item:hover{color:var(--text);background:var(--surface2)}
+  .nav-item.active{color:var(--accent);background:rgba(79,142,247,.08);border-left-color:var(--accent)}
+  .nav-item .icon{font-size:16px;width:20px;text-align:center}
+  .nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;min-width:20px;text-align:center}
+  .sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+  .user-chip{display:flex;align-items:center;gap:10px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+  .user-name{font-size:13px;font-weight:500}
+  .user-role{font-size:10px;color:var(--muted)}
+  .logout-btn{margin-left:auto;cursor:pointer;color:var(--muted);font-size:16px;transition:.15s;padding:4px}
+  .logout-btn:hover{color:var(--red)}
+  .save-dot{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--green);background:rgba(34,211,160,.08);border:1px solid rgba(34,211,160,.2);padding:4px 10px;border-radius:20px;margin-bottom:10px}
+  .main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column}
+  .topbar{padding:18px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;background:var(--surface);position:sticky;top:0;z-index:50}
+  .page-title{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;flex:1}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 14px;width:240px}
+  .search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%}
+  .search-box input::placeholder{color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .18s;font-family:'DM Sans',sans-serif}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#3a7ef5;transform:translateY(-1px)}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-secondary:hover{background:var(--border)}
+  .btn-danger{background:rgba(244,92,127,.15);color:var(--red);border:1px solid rgba(244,92,127,.3)}
+  .btn-success{background:rgba(34,211,160,.15);color:var(--green);border:1px solid rgba(34,211,160,.3)}
+  .content{padding:28px 32px;flex:1}
+  .page{display:none;animation:fadeIn .25s}
+  .page.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  /* AUTH */
+  .auth-wrap{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999}
+  .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:420px;max-width:95vw}
+  .auth-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;margin-bottom:6px}
+  .auth-logo span{color:var(--accent)}
+  .auth-sub{color:var(--muted);font-size:13px;margin-bottom:28px}
+  .form-group{margin-bottom:18px}
+  .form-label{display:block;margin-bottom:6px;font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .form-input{width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;outline:none;font-family:'DM Sans',sans-serif;transition:.15s}
+  .form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.12)}
+  .auth-toggle{text-align:center;margin-top:16px;color:var(--muted);font-size:13px}
+  .auth-toggle a{color:var(--accent);cursor:pointer;text-decoration:underline}
+  .auth-err{background:rgba(244,92,127,.1);border:1px solid rgba(244,92,127,.3);color:var(--red);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:.2s}
+  .kpi-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .kpi-card.blue::before{background:var(--accent)}.kpi-card.purple::before{background:var(--accent2)}
+  .kpi-card.green::before{background:var(--green)}.kpi-card.red::before{background:var(--red)}.kpi-card.yellow::before{background:var(--yellow)}
+  .kpi-icon{font-size:22px;margin-bottom:10px}
+  .kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;line-height:1;margin-bottom:4px}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  /* TABLE */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+  .card-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;flex:1}
+  table{width:100%;border-collapse:collapse}
+  th{padding:12px 16px;text-align:left;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:.12s}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+  .badge-green{background:rgba(34,211,160,.15);color:var(--green)}.badge-red{background:rgba(244,92,127,.15);color:var(--red)}
+  .badge-yellow{background:rgba(240,180,41,.15);color:var(--yellow)}.badge-blue{background:rgba(79,142,247,.15);color:var(--accent)}
+  .badge-purple{background:rgba(124,92,252,.15);color:var(--accent2)}.badge-gray{background:var(--surface2);color:var(--muted)}
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;align-items:center;justify-content:center;padding:16px}
+  .modal-overlay.open{display:flex;animation:fadeIn .2s}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:540px;max-width:100%;max-height:92vh;overflow-y:auto}
+  .modal-header{padding:24px 28px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;position:sticky;top:0;background:var(--surface);z-index:1}
+  .modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;flex:1}
+  .modal-close{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;transition:.15s;padding:4px}
+  .modal-close:hover{color:var(--red)}
+  .modal-body{padding:24px 28px}
+  .modal-footer{padding:16px 28px 24px;display:flex;gap:10px;justify-content:flex-end}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-select{width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;outline:none;font-family:'DM Sans',sans-serif;transition:.15s}
+  .form-select:focus{border-color:var(--accent)}
+  /* ALERTS & MISC */
+  .alert{padding:10px 16px;border-radius:8px;font-size:13px;margin-bottom:14px}
+  .alert-red{background:rgba(244,92,127,.1);border:1px solid rgba(244,92,127,.3);color:var(--red)}
+  .alert-yellow{background:rgba(240,180,41,.1);border:1px solid rgba(240,180,41,.3);color:var(--yellow)}
+  .alert-green{background:rgba(34,211,160,.1);border:1px solid rgba(34,211,160,.3);color:var(--green)}
+  .alert-blue{background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);color:var(--accent)}
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .toast{padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;min-width:240px;animation:slideIn .3s;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+  .toast-success{background:rgba(34,211,160,.2);border:1px solid var(--green);color:var(--green)}
+  .toast-error{background:rgba(244,92,127,.2);border:1px solid var(--red);color:var(--red)}
+  .toast-info{background:rgba(79,142,247,.2);border:1px solid var(--accent);color:var(--accent)}
+  @keyframes slideIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .stat-row{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+  .stat-box{flex:1;min-width:130px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;display:flex;align-items:center;gap:14px}
+  .stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .stat-icon.blue{background:rgba(79,142,247,.15)}.stat-icon.green{background:rgba(34,211,160,.15)}.stat-icon.red{background:rgba(244,92,127,.15)}.stat-icon.yellow{background:rgba(240,180,41,.15)}
+  .stat-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+  .stat-lbl{font-size:11px;color:var(--muted)}
+  .stock-bar{background:var(--border);border-radius:99px;height:6px;overflow:hidden;min-width:70px}
+  .stock-fill{height:100%;border-radius:99px;transition:.5s}
+  .tl-item{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+  .tl-item:last-child{border-bottom:none}
+  .tl-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+  .tl-info{flex:1}
+  .tl-title{font-weight:500;font-size:13px;margin-bottom:3px}
+  .tl-sub{font-size:12px;color:var(--muted)}
+  .filter-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+  .filter-chip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-size:12px;transition:.15s}
+  .filter-chip:hover,.filter-chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty .eicon{font-size:48px;margin-bottom:12px}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.form-row{grid-template-columns:1fr}}
+
+  /* ── CHARTS PAGE ── */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px}
+  .chart-card.full{grid-column:1/-1}
+  .chart-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:18px;color:var(--text)}
+  .chart-wrap{position:relative;height:220px}
+  .chart-wrap.tall{height:280px}
+  @media(max-width:800px){.charts-grid{grid-template-columns:1fr}}
+
+
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div class="auth-logo">Core<span>Inventory</span></div>
+    <div class="auth-sub" id="authSub">Sign in to your account</div>
+
+    <div id="loginForm">
+      <div class="auth-err" id="loginErr"></div>
+      <div class="form-group"><label class="form-label">Email</label>
+        <input class="form-input" id="loginEmail" type="email" placeholder="you@company.com" autocomplete="email" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="form-group"><label class="form-label">Password</label>
+        <input class="form-input" id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:14px" onclick="doLogin()">Sign In →</button>
+      <div class="auth-toggle">No account? <a onclick="toggleAuth('signup')">Sign Up</a> &nbsp;·&nbsp; <a onclick="toggleAuth('otp')">Forgot Password?</a></div>
+    </div>
+
+    <div id="signupForm" style="display:none">
+      <div class="auth-err" id="signupErr"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="suName" placeholder="Jane Doe"></div>
+        <div class="form-group"><label class="form-label">Role</label>
+          <select class="form-select" id="suRole"><option>Inventory Manager</option><option>Warehouse Staff</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email *</label><input class="form-input" id="suEmail" type="email" placeholder="you@company.com"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Password *</label><input class="form-input" id="suPass" type="password" placeholder="Min 6 chars"></div>
+        <div class="form-group"><label class="form-label">Confirm Password *</label><input class="form-input" id="suPass2" type="password" placeholder="Repeat"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:14px" onclick="doSignup()">Create Account →</button>
+      <div class="auth-toggle">Already have an account? <a onclick="toggleAuth('login')">Sign In</a></div>
+    </div>
+
+    <div id="otpForm" style="display:none">
+      <div class="auth-err" id="otpErr"></div>
+      <div id="otpStep1">
+        <div class="form-group"><label class="form-label">Your Registered Email</label>
+          <input class="form-input" id="otpEmail" type="email" placeholder="you@company.com"></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="sendOTP()">Send OTP →</button>
+      </div>
+      <div id="otpStep2" style="display:none">
+        <div class="alert alert-blue" id="otpHint"></div>
+        <div class="form-group"><label class="form-label">Enter 6-digit OTP</label>
+          <input class="form-input" id="otpCode" placeholder="123456" maxlength="6"></div>
+        <div class="form-group"><label class="form-label">New Password</label>
+          <input class="form-input" id="newPass" type="password" placeholder="New password (min 6 chars)"></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="verifyOTP()">Verify & Reset →</button>
+      </div>
+      <div class="auth-toggle"><a onclick="toggleAuth('login')">← Back to Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appShell" style="display:none;width:100%">
+<nav class="sidebar">
+  <div class="logo">Core<span>Inv</span><small>Inventory System</small></div>
+  <div class="nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" data-page="dashboard" onclick="nav('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item" data-page="receipts" onclick="nav('receipts')"><span class="icon">📥</span> Receipts <span class="nav-badge" id="badgeReceipts">0</span></div>
+    <div class="nav-item" data-page="deliveries" onclick="nav('deliveries')"><span class="icon">📤</span> Deliveries <span class="nav-badge" id="badgeDeliveries">0</span></div>
+    <div class="nav-item" data-page="transfers" onclick="nav('transfers')"><span class="icon">🔄</span> Transfers <span class="nav-badge" id="badgeTransfers">0</span></div>
+    <div class="nav-item" data-page="adjustments" onclick="nav('adjustments')"><span class="icon">⚖️</span> Adjustments</div>
+    <div class="nav-item" data-page="history" onclick="nav('history')"><span class="icon">📋</span> Move History</div>
+    <div class="nav-item" data-page="analytics" onclick="nav('analytics')"><span class="icon">📈</span> Analytics</div>
+    <div class="nav-section">Catalog</div>
+    <div class="nav-item" data-page="products" onclick="nav('products')"><span class="icon">📦</span> Products</div>
+    <div class="nav-section">Settings</div>
+    <div class="nav-item" data-page="warehouses" onclick="nav('warehouses')"><span class="icon">🏭</span> Warehouses</div>
+    <div class="nav-item" data-page="users" onclick="nav('users')"><span class="icon">👥</span> Users</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="save-dot">💾 Auto-saved to browser</div>
+    <div class="user-chip">
+      <div class="avatar" id="sideAvatar">A</div>
+      <div><div class="user-name" id="sideUser">Admin</div><div class="user-role" id="sideRole">Manager</div></div>
+      <div class="logout-btn" onclick="doLogout()" title="Logout">⏻</div>
+    </div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="search-box"><span style="color:var(--muted)">🔍</span>
+      <input placeholder="Search products, SKU…" id="searchInput" oninput="globalSearch(this.value)"></div>
+    <button class="btn btn-secondary" onclick="openModal('addProductModal')">+ Product</button>
+    <button class="btn btn-primary" id="topActionBtn" onclick="topAction()">+ New Receipt</button>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="pageDashboard">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div id="lowStockAlert"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Operations</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="filter-chip active" onclick="filterOps('all',this)">All</span>
+            <span class="filter-chip" onclick="filterOps('Receipt',this)">Receipts</span>
+            <span class="filter-chip" onclick="filterOps('Delivery',this)">Deliveries</span>
+            <span class="filter-chip" onclick="filterOps('Transfer',this)">Transfers</span>
+            <span class="filter-chip" onclick="filterOps('Adjustment',this)">Adjustments</span>
+          </div>
+        </div>
+        <table><thead><tr><th>Reference</th><th>Type</th><th>Product</th><th>Qty</th><th>Status</th><th>By</th><th>Date</th></tr></thead>
+        <tbody id="recentOpsBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="page" id="pageProducts">
+      <div class="stat-row" id="productStats"></div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📦 Product Catalog</div>
+          <button class="btn btn-primary" onclick="openModal('addProductModal')">+ Add Product</button></div>
+        <table><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>UOM</th><th>Stock</th><th>Threshold</th><th>Warehouse</th><th>Status</th><th></th></tr></thead>
+        <tbody id="productsBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- RECEIPTS -->
+    <div class="page" id="pageReceipts">
+      <div class="card">
+        <div class="card-header"><div class="card-title">📥 Receipts — Incoming Stock</div>
+          <button class="btn btn-primary" onclick="openModal('receiptModal')">+ New Receipt</button></div>
+        <table><thead><tr><th>Reference</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Warehouse</th><th>Status</th><th>By</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="receiptsBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- DELIVERIES -->
+    <div class="page" id="pageDeliveries">
+      <div class="card">
+        <div class="card-header"><div class="card-title">📤 Deliveries — Outgoing Stock</div>
+          <button class="btn btn-primary" onclick="openModal('deliveryModal')">+ New Delivery</button></div>
+        <table><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Qty</th><th>Warehouse</th><th>Status</th><th>By</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="deliveriesBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- TRANSFERS -->
+    <div class="page" id="pageTransfers">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔄 Internal Transfers</div>
+          <button class="btn btn-primary" onclick="openModal('transferModal')">+ New Transfer</button></div>
+        <table><thead><tr><th>Reference</th><th>Product</th><th>Qty</th><th>From</th><th>To</th><th>Status</th><th>By</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="transfersBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ADJUSTMENTS -->
+    <div class="page" id="pageAdjustments">
+      <div class="card">
+        <div class="card-header"><div class="card-title">⚖️ Stock Adjustments</div>
+          <button class="btn btn-primary" onclick="openModal('adjustModal')">+ New Adjustment</button></div>
+        <table><thead><tr><th>Reference</th><th>Product</th><th>Old Qty</th><th>New Qty</th><th>Difference</th><th>Reason</th><th>By</th><th>Date</th></tr></thead>
+        <tbody id="adjustmentsBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="pageHistory">
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 Stock Ledger — Full History</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="filter-chip active" onclick="filterHistory('all',this)">All</span>
+            <span class="filter-chip" onclick="filterHistory('Receipt',this)">Receipts</span>
+            <span class="filter-chip" onclick="filterHistory('Delivery',this)">Deliveries</span>
+            <span class="filter-chip" onclick="filterHistory('Transfer',this)">Transfers</span>
+            <span class="filter-chip" onclick="filterHistory('Adjustment',this)">Adjustments</span>
+          </div>
+        </div>
+        <div id="historyTimeline" style="padding:0 24px"></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="pageAnalytics">
+      <div class="charts-grid">
+        <div class="chart-card full">
+          <div class="chart-title">📦 Stock Levels by Product</div>
+          <div class="chart-wrap tall"><canvas id="chartStock"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🔄 Operations by Type (Last 30 days)</div>
+          <div class="chart-wrap"><canvas id="chartOpsType"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🏭 Products per Warehouse</div>
+          <div class="chart-wrap"><canvas id="chartWarehouse"></canvas></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-title">📅 Daily Activity (Last 14 Days)</div>
+          <div class="chart-wrap"><canvas id="chartActivity"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📊 Stock Status Breakdown</div>
+          <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📦 Category Distribution</div>
+          <div class="chart-wrap"><canvas id="chartCategory"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="page" id="pageWarehouses">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🏭 Warehouses & Locations</div>
+          <button class="btn btn-primary" onclick="openModal('warehouseModal')">+ Add Warehouse</button></div>
+        <table><thead><tr><th>Warehouse</th><th>Location</th><th>Manager</th><th>Products</th><th>Status</th><th></th></tr></thead>
+        <tbody id="warehousesBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="page" id="pageUsers">
+      <div class="alert alert-blue" style="margin-bottom:20px">
+        👥 All accounts are saved in <b>this browser's local storage</b>. Each device/browser has its own separate list.
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">👥 Registered Users</div></div>
+        <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Registered On</th><th>Actions</th></tr></thead>
+        <tbody id="usersBody"></tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+
+
+<!-- ═══ MODALS ═══ -->
+<div class="modal-overlay" id="addProductModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">📦 Add New Product</div><span class="modal-close" onclick="closeModal('addProductModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Product Name *</label><input class="form-input" id="pName" placeholder="e.g. Steel Rods"></div>
+        <div class="form-group"><label class="form-label">SKU / Code *</label><input class="form-input" id="pSku" placeholder="e.g. STL-001"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-select" id="pCategory"><option>Raw Materials</option><option>Finished Goods</option><option>Spare Parts</option><option>Consumables</option><option>Electronics</option><option>Furniture</option><option>Packaging</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label">Unit of Measure</label>
+          <select class="form-select" id="pUom"><option>KG</option><option>Units</option><option>Liters</option><option>Meters</option><option>Boxes</option><option>Rolls</option><option>Tons</option><option>Pieces</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Initial Stock</label><input class="form-input" id="pStock" type="number" placeholder="0" min="0"></div>
+        <div class="form-group"><label class="form-label">Low Stock Threshold</label><input class="form-input" id="pThreshold" type="number" placeholder="10" min="0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Warehouse *</label><select class="form-select" id="pWarehouse"></select></div>
+      <div class="form-group"><label class="form-label">Notes (optional)</label><input class="form-input" id="pNotes" placeholder="Any additional info…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('addProductModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">📥 New Receipt</div><span class="modal-close" onclick="closeModal('receiptModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Supplier Name *</label><input class="form-input" id="rSupplier" placeholder="Supplier Co."></div>
+        <div class="form-group"><label class="form-label">Warehouse *</label><select class="form-select" id="rWarehouse"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Product *</label><select class="form-select" id="rProduct"></select></div>
+        <div class="form-group"><label class="form-label">Quantity *</label><input class="form-input" id="rQty" type="number" placeholder="0" min="1"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Initial Status</label>
+        <select class="form-select" id="rStatus"><option>Draft</option><option>Waiting</option><option>Ready</option></select></div>
+      <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="rNotes" placeholder="Optional…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('receiptModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addReceipt()">Create Receipt</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deliveryModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">📤 New Delivery Order</div><span class="modal-close" onclick="closeModal('deliveryModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Customer Name *</label><input class="form-input" id="dCustomer" placeholder="Customer Ltd."></div>
+        <div class="form-group"><label class="form-label">Warehouse *</label><select class="form-select" id="dWarehouse"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Product *</label><select class="form-select" id="dProduct"></select></div>
+        <div class="form-group"><label class="form-label">Quantity *</label><input class="form-input" id="dQty" type="number" placeholder="0" min="1"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Initial Status</label>
+        <select class="form-select" id="dStatus"><option>Draft</option><option>Waiting</option><option>Ready</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('deliveryModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addDelivery()">Create Delivery</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="transferModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🔄 New Internal Transfer</div><span class="modal-close" onclick="closeModal('transferModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Product *</label><select class="form-select" id="tProduct"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">From Location *</label><select class="form-select" id="tFrom"></select></div>
+        <div class="form-group"><label class="form-label">To Location *</label><select class="form-select" id="tTo"></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Quantity *</label><input class="form-input" id="tQty" type="number" placeholder="0" min="1"></div>
+      <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="tNotes" placeholder="Reason for transfer…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('transferModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTransfer()">Create Transfer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="adjustModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">⚖️ Stock Adjustment</div><span class="modal-close" onclick="closeModal('adjustModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="alert alert-yellow">This directly updates the product's stock and logs the change in history.</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Product *</label><select class="form-select" id="aProduct" onchange="fillCurrentStock()"></select></div>
+        <div class="form-group"><label class="form-label">Current Stock</label><input class="form-input" id="aCurrent" readonly style="opacity:.6;cursor:not-allowed"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">New / Counted Qty *</label><input class="form-input" id="aNew" type="number" placeholder="0" min="0"></div>
+        <div class="form-group"><label class="form-label">Reason</label>
+          <select class="form-select" id="aReason"><option>Physical Count</option><option>Damaged Goods</option><option>Theft / Loss</option><option>Found Extra</option><option>System Correction</option><option>Expired Goods</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('adjustModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addAdjustment()">Apply Adjustment</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="warehouseModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🏭 Add Warehouse</div><span class="modal-close" onclick="closeModal('warehouseModal')">✕</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Warehouse Name *</label><input class="form-input" id="wName" placeholder="e.g. Main Warehouse"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location / City *</label><input class="form-input" id="wLocation" placeholder="e.g. Ahmedabad"></div>
+        <div class="form-group"><label class="form-label">Manager Name</label><input class="form-input" id="wManager" placeholder="Manager name"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('warehouseModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addWarehouse()">Add Warehouse</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="width:380px">
+    <div class="modal-header"><div class="modal-title">⚠️ Confirm Delete</div><span class="modal-close" onclick="closeModal('confirmModal')">✕</span></div>
+    <div class="modal-body"><p id="confirmMsg" style="color:var(--muted);line-height:1.7"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// LOCAL STORAGE — Keys & Helpers
+// ════════════════════════════════════════════
+const LS = {
+  USERS:'ci_users', SESSION:'ci_session',
+  PRODUCTS:'ci_products', RECEIPTS:'ci_receipts', DELIVERIES:'ci_deliveries',
+  TRANSFERS:'ci_transfers', ADJUSTMENTS:'ci_adjustments', WAREHOUSES:'ci_warehouses',
+  COUNTERS:'ci_counters'
+};
+
+function lsGet(key){
+  try{ const v=localStorage.getItem(key); return v?JSON.parse(v):null; }catch(e){return null;}
+}
+function lsSet(key,val){
+  try{ localStorage.setItem(key,JSON.stringify(val)); }catch(e){console.warn('LS error',e);}
+}
+
+// Save everything to localStorage after every change
+function saveAll(){
+  lsSet(LS.PRODUCTS,   S.products);
+  lsSet(LS.RECEIPTS,   S.receipts);
+  lsSet(LS.DELIVERIES, S.deliveries);
+  lsSet(LS.TRANSFERS,  S.transfers);
+  lsSet(LS.ADJUSTMENTS,S.adjustments);
+  lsSet(LS.WAREHOUSES, S.warehouses);
+  lsSet(LS.COUNTERS,{
+    nextProductId:S.nextProductId, nextReceiptId:S.nextReceiptId,
+    nextDeliveryId:S.nextDeliveryId, nextTransferId:S.nextTransferId,
+    nextAdjId:S.nextAdjId, nextWarehouseId:S.nextWarehouseId
+  });
+}
+
+// Load everything from localStorage (or use defaults first time)
+function loadAll(){
+  const c=lsGet(LS.COUNTERS)||{};
+  S.products    = lsGet(LS.PRODUCTS)    || DEFAULTS.products;
+  S.receipts    = lsGet(LS.RECEIPTS)    || DEFAULTS.receipts;
+  S.deliveries  = lsGet(LS.DELIVERIES)  || DEFAULTS.deliveries;
+  S.transfers   = lsGet(LS.TRANSFERS)   || DEFAULTS.transfers;
+  S.adjustments = lsGet(LS.ADJUSTMENTS) || DEFAULTS.adjustments;
+  S.warehouses  = lsGet(LS.WAREHOUSES)  || DEFAULTS.warehouses;
+  S.nextProductId   = c.nextProductId   || 6;
+  S.nextReceiptId   = c.nextReceiptId   || 4;
+  S.nextDeliveryId  = c.nextDeliveryId  || 3;
+  S.nextTransferId  = c.nextTransferId  || 2;
+  S.nextAdjId       = c.nextAdjId       || 2;
+  S.nextWarehouseId = c.nextWarehouseId || 4;
+}
+
+// ════════════════════════════════════════════
+// DEFAULT SEED DATA (shown on first launch)
+// ════════════════════════════════════════════
+const DEFAULTS = {
+  products:[
+    {id:1,name:'Steel Rods',sku:'STL-001',category:'Raw Materials',uom:'KG',stock:77,threshold:15,warehouse:'Main Warehouse',notes:''},
+    {id:2,name:'Office Chairs',sku:'FRN-002',category:'Furniture',uom:'Units',stock:8,threshold:10,warehouse:'Main Warehouse',notes:''},
+    {id:3,name:'Copper Wire',sku:'ELC-003',category:'Electronics',uom:'Meters',stock:0,threshold:20,warehouse:'Warehouse 2',notes:''},
+    {id:4,name:'Safety Helmets',sku:'SAF-004',category:'Consumables',uom:'Units',stock:45,threshold:5,warehouse:'Production Floor',notes:''},
+    {id:5,name:'Motor Oil',sku:'CON-005',category:'Consumables',uom:'Liters',stock:3,threshold:10,warehouse:'Main Warehouse',notes:''},
+  ],
+  receipts:[
+    {id:1,ref:'REC-0001',supplier:'SteelPro Ltd.',product:'Steel Rods',qty:100,warehouse:'Main Warehouse',status:'Done',date:'2026-03-10',notes:'',by:'Admin'},
+    {id:2,ref:'REC-0002',supplier:'FurniCo',product:'Office Chairs',qty:20,warehouse:'Main Warehouse',status:'Waiting',date:'2026-03-12',notes:'',by:'Admin'},
+    {id:3,ref:'REC-0003',supplier:'WireMasters',product:'Copper Wire',qty:50,warehouse:'Warehouse 2',status:'Ready',date:'2026-03-13',notes:'',by:'Admin'},
+  ],
+  deliveries:[
+    {id:1,ref:'DEL-0001',customer:'ABC Corp',product:'Steel Rods',qty:20,warehouse:'Main Warehouse',status:'Done',date:'2026-03-11',by:'Admin'},
+    {id:2,ref:'DEL-0002',customer:'XYZ Ltd.',product:'Office Chairs',qty:10,warehouse:'Main Warehouse',status:'Draft',date:'2026-03-13',by:'Admin'},
+  ],
+  transfers:[
+    {id:1,ref:'TRF-0001',product:'Steel Rods',qty:3,from:'Main Warehouse',to:'Production Floor',status:'Done',date:'2026-03-12',notes:'',by:'Admin'},
+  ],
+  adjustments:[
+    {id:1,ref:'ADJ-0001',product:'Motor Oil',oldQty:6,newQty:3,diff:-3,reason:'Damaged Goods',date:'2026-03-13',by:'Admin'},
+  ],
+  warehouses:[
+    {id:1,name:'Main Warehouse',location:'Ahmedabad',manager:'Raj Patel',status:'Active'},
+    {id:2,name:'Warehouse 2',location:'Surat',manager:'Meena Shah',status:'Active'},
+    {id:3,name:'Production Floor',location:'Ahmedabad',manager:'Amit Kumar',status:'Active'},
+  ]
+};
+
+// ════════════════════════════════════════════
+// APP STATE
+// ════════════════════════════════════════════
+const S = {
+  user:null, currentPage:'dashboard', opsFilter:'all', histFilter:'all',
+  products:[], receipts:[], deliveries:[], transfers:[], adjustments:[], warehouses:[],
+  nextProductId:6, nextReceiptId:4, nextDeliveryId:3, nextTransferId:2, nextAdjId:2, nextWarehouseId:4
+};
+
+// ════════════════════════════════════════════
+// AUTH — All user accounts stored in localStorage
+// ════════════════════════════════════════════
+function getUsers(){ return lsGet(LS.USERS)||[]; }
+function saveUsers(u){ lsSet(LS.USERS,u); }
+
+function toggleAuth(mode){
+  ['loginForm','signupForm','otpForm'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById(mode+'Form').style.display='block';
+  const subs={login:'Sign in to your account',signup:'Create a new account',otp:'Reset your password'};
+  document.getElementById('authSub').textContent=subs[mode];
+  ['loginErr','signupErr','otpErr'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.textContent='';}});
+  // Reset OTP steps
+  if(mode==='otp'){document.getElementById('otpStep1').style.display='block';document.getElementById('otpStep2').style.display='none';}
+}
+
+function showErr(id,msg){const e=document.getElementById(id);if(e){e.textContent=msg;e.style.display='block';}}
+
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass =document.getElementById('loginPass').value;
+  if(!email||!pass) return showErr('loginErr','Please fill in all fields.');
+  const user=getUsers().find(u=>u.email===email&&u.password===pass);
+  if(!user) return showErr('loginErr','Incorrect email or password. Please try again.');
+  lsSet(LS.SESSION,{email:user.email});
+  S.user=user;
+  enterApp();
+}
+
+function doSignup(){
+  const name =document.getElementById('suName').value.trim();
+  const role =document.getElementById('suRole').value;
+  const email=document.getElementById('suEmail').value.trim().toLowerCase();
+  const pass =document.getElementById('suPass').value;
+  const pass2=document.getElementById('suPass2').value;
+  if(!name||!email||!pass||!pass2) return showErr('signupErr','Please fill in all fields.');
+  if(pass.length<6) return showErr('signupErr','Password must be at least 6 characters.');
+  if(pass!==pass2) return showErr('signupErr','Passwords do not match.');
+  const users=getUsers();
+  if(users.find(u=>u.email===email)) return showErr('signupErr','An account with this email already exists.');
+  const newUser={id:Date.now(),name,role,email,password:pass,registeredOn:today()};
+  users.push(newUser);
+  saveUsers(users);
+  lsSet(LS.SESSION,{email:newUser.email});
+  S.user=newUser;
+  toast('Account created! Welcome, '+name+' 🎉','success');
+  enterApp();
+}
+
+let _otp='',_otpEmail='';
+function sendOTP(){
+  const email=document.getElementById('otpEmail').value.trim().toLowerCase();
+  if(!email) return showErr('otpErr','Please enter your email address.');
+  if(!getUsers().find(u=>u.email===email)) return showErr('otpErr','No account found with that email address.');
+  _otpEmail=email;
+  _otp=String(Math.floor(100000+Math.random()*900000));
+  document.getElementById('otpStep1').style.display='none';
+  document.getElementById('otpStep2').style.display='block';
+  document.getElementById('otpHint').textContent='🔑 Demo OTP (shown for demo purposes): '+_otp;
+}
+function verifyOTP(){
+  const code=document.getElementById('otpCode').value.trim();
+  const np  =document.getElementById('newPass').value;
+  if(code!==_otp) return showErr('otpErr','Incorrect OTP code. Please try again.');
+  if(!np||np.length<6) return showErr('otpErr','New password must be at least 6 characters.');
+  const users=getUsers();
+  const idx=users.findIndex(u=>u.email===_otpEmail);
+  if(idx>-1){users[idx].password=np;saveUsers(users);}
+  toast('Password reset successfully! Please sign in.','success');
+  toggleAuth('login');
+}
+
+function enterApp(){
+  loadAll();
+  document.getElementById('authWrap').style.display='none';
+  document.getElementById('appShell').style.display='flex';
+  document.getElementById('sideUser').textContent =S.user.name;
+  document.getElementById('sideRole').textContent =S.user.role;
+  document.getElementById('sideAvatar').textContent=S.user.name[0].toUpperCase();
+  nav('dashboard');
+}
+
+function doLogout(){
+  saveAll();
+  lsSet(LS.SESSION,null);
+  S.user=null;
+  document.getElementById('authWrap').style.display='flex';
+  document.getElementById('appShell').style.display='none';
+  toggleAuth('login');
+  toast('Logged out. See you soon!','info');
+}
+
+function checkSession(){
+  const session=lsGet(LS.SESSION);
+  if(session&&session.email){
+    const user=getUsers().find(u=>u.email===session.email);
+    if(user){S.user=user;enterApp();return;}
+  }
+}
+
+// ════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════
+const TITLES={dashboard:'Dashboard',products:'Products',receipts:'Receipts',deliveries:'Deliveries',transfers:'Internal Transfers',adjustments:'Stock Adjustments',history:'Move History',warehouses:'Warehouses',users:'Users',analytics:'Analytics & Charts'};
+const ACTION_LABEL={dashboard:'+ New Receipt',products:'+ Add Product',receipts:'+ New Receipt',deliveries:'+ New Delivery',transfers:'+ New Transfer',adjustments:'+ Adjust Stock',history:'',warehouses:'+ Add Warehouse',users:'',analytics:''};
+const ACTION_FN={dashboard:()=>openModal('receiptModal'),products:()=>openModal('addProductModal'),receipts:()=>openModal('receiptModal'),deliveries:()=>openModal('deliveryModal'),transfers:()=>openModal('transferModal'),adjustments:()=>openModal('adjustModal'),history:()=>{},warehouses:()=>openModal('warehouseModal'),users:()=>{},analytics:()=>{}};
+
+function nav(page){
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active',el.dataset.page===page);
+  });
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  const pg=document.getElementById('page'+page[0].toUpperCase()+page.slice(1));
+  if(pg) pg.classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[page]||page;
+  const btn=document.getElementById('topActionBtn');
+  btn.textContent=ACTION_LABEL[page]||'';
+  btn.style.display=ACTION_LABEL[page]?'inline-flex':'none';
+  S.currentPage=page;
+  populateSelects();
+  renderPage(page);
+  updateBadges();
+  document.getElementById('searchInput').value='';
+}
+function topAction(){ACTION_FN[S.currentPage]&&ACTION_FN[S.currentPage]();}
+
+// ════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════
+function renderPage(p){
+  ({dashboard:renderDashboard,products:renderProducts,receipts:renderReceipts,
+    deliveries:renderDeliveries,transfers:renderTransfers,adjustments:renderAdjustments,
+    history:renderHistory,warehouses:renderWarehouses,users:renderUsers,analytics:renderAnalytics})[p]?.();
+}
+
+function renderDashboard(){
+  const low=S.products.filter(p=>p.stock>0&&p.stock<=p.threshold);
+  const out=S.products.filter(p=>p.stock===0);
+  const pR=S.receipts.filter(r=>r.status!=='Done'&&r.status!=='Canceled').length;
+  const pD=S.deliveries.filter(d=>d.status!=='Done'&&d.status!=='Canceled').length;
+  const pT=S.transfers.filter(t=>t.status!=='Done'&&t.status!=='Canceled').length;
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi-card blue"><div class="kpi-icon">📦</div><div class="kpi-val">${S.products.length}</div><div class="kpi-label">Total Products</div></div>
+    <div class="kpi-card red"><div class="kpi-icon">⚠️</div><div class="kpi-val">${low.length+out.length}</div><div class="kpi-label">Low / Out of Stock</div></div>
+    <div class="kpi-card green"><div class="kpi-icon">📥</div><div class="kpi-val">${pR}</div><div class="kpi-label">Pending Receipts</div></div>
+    <div class="kpi-card yellow"><div class="kpi-icon">📤</div><div class="kpi-val">${pD}</div><div class="kpi-label">Pending Deliveries</div></div>
+    <div class="kpi-card purple"><div class="kpi-icon">🔄</div><div class="kpi-val">${pT}</div><div class="kpi-label">Pending Transfers</div></div>`;
+  let al='';
+  if(out.length) al+=`<div class="alert alert-red">🚨 Out of Stock: ${out.map(p=>p.name).join(', ')}</div>`;
+  if(low.length) al+=`<div class="alert alert-yellow">⚠️ Low Stock: ${low.map(p=>`${p.name} (${p.stock} ${p.uom})`).join(', ')}</div>`;
+  document.getElementById('lowStockAlert').innerHTML=al;
+  renderRecentOps(S.opsFilter);
+}
+
+function renderRecentOps(filter){
+  S.opsFilter=filter;
+  let all=[
+    ...S.receipts.map(r=>({ref:r.ref,type:'Receipt',prod:r.product,qty:'+'+r.qty,status:r.status,by:r.by||'-',date:r.date})),
+    ...S.deliveries.map(d=>({ref:d.ref,type:'Delivery',prod:d.product,qty:'-'+d.qty,status:d.status,by:d.by||'-',date:d.date})),
+    ...S.transfers.map(t=>({ref:t.ref,type:'Transfer',prod:t.product,qty:String(t.qty),status:t.status,by:t.by||'-',date:t.date})),
+    ...S.adjustments.map(a=>({ref:a.ref,type:'Adjustment',prod:a.product,qty:(a.diff>=0?'+':'')+a.diff,status:'Done',by:a.by||'-',date:a.date})),
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(filter!=='all') all=all.filter(o=>o.type===filter);
+  document.getElementById('recentOpsBody').innerHTML=all.length
+    ?all.slice(0,12).map(o=>`<tr>
+      <td><b style="font-family:monospace;font-size:12px">${o.ref}</b></td>
+      <td>${typeBadge(o.type)}</td><td>${o.prod}</td>
+      <td style="font-weight:700;color:${o.qty.startsWith('-')?'var(--red)':'var(--green)'}">${o.qty}</td>
+      <td>${statusBadge(o.status)}</td>
+      <td style="color:var(--muted);font-size:12px">${o.by}</td>
+      <td style="color:var(--muted);font-size:12px">${o.date}</td></tr>`).join('')
+    :eRow(7,'No operations yet — create your first receipt!');
+}
+
+function filterOps(type,el){
+  document.querySelectorAll('#pageDashboard .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); renderRecentOps(type);
+}
+
+function renderProducts(){
+  const inS=S.products.filter(p=>p.stock>p.threshold).length;
+  const lowS=S.products.filter(p=>p.stock>0&&p.stock<=p.threshold).length;
+  const outS=S.products.filter(p=>p.stock===0).length;
+  document.getElementById('productStats').innerHTML=`
+    <div class="stat-box"><div class="stat-icon blue">📦</div><div><div class="stat-num">${S.products.length}</div><div class="stat-lbl">Total</div></div></div>
+    <div class="stat-box"><div class="stat-icon green">✅</div><div><div class="stat-num">${inS}</div><div class="stat-lbl">In Stock</div></div></div>
+    <div class="stat-box"><div class="stat-icon yellow">⚠️</div><div><div class="stat-num">${lowS}</div><div class="stat-lbl">Low Stock</div></div></div>
+    <div class="stat-box"><div class="stat-icon red">🚫</div><div><div class="stat-num">${outS}</div><div class="stat-lbl">Out of Stock</div></div></div>`;
+  renderProductRows(S.products);
+}
+
+function renderProductRows(list){
+  document.getElementById('productsBody').innerHTML=list.map(p=>{
+    const pct=Math.min(100,p.threshold>0?Math.round((p.stock/p.threshold)*100):100);
+    const col=p.stock===0?'var(--red)':p.stock<=p.threshold?'var(--yellow)':'var(--green)';
+    const sb=p.stock===0?'<span class="badge badge-red">Out of Stock</span>':p.stock<=p.threshold?'<span class="badge badge-yellow">Low Stock</span>':'<span class="badge badge-green">In Stock</span>';
+    return `<tr>
+      <td><b>${p.name}</b>${p.notes?`<div style="font-size:11px;color:var(--muted);margin-top:2px">${p.notes}</div>`:''}</td>
+      <td><code style="font-size:12px;color:var(--muted)">${p.sku}</code></td>
+      <td><span class="badge badge-blue">${p.category}</span></td><td>${p.uom}</td>
+      <td><div style="font-weight:600">${p.stock}</div>
+          <div class="stock-bar" style="margin-top:4px"><div class="stock-fill" style="width:${pct}%;background:${col}"></div></div></td>
+      <td style="color:var(--muted)">${p.threshold}</td>
+      <td style="color:var(--muted);font-size:12px">${p.warehouse}</td>
+      <td>${sb}</td>
+      <td><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="confirmDelete('product',${p.id},'${esc(p.name)}')">Delete</button></td>
+    </tr>`;
+  }).join('')||eRow(9,'No products yet — click "+ Add Product" to get started');
+}
+
+function renderReceipts(){
+  document.getElementById('receiptsBody').innerHTML=S.receipts.map(r=>`
+    <tr><td><code style="font-size:12px">${r.ref}</code></td><td>${r.supplier}</td><td>${r.product}</td>
+    <td style="color:var(--green);font-weight:700">+${r.qty}</td><td style="font-size:12px;color:var(--muted)">${r.warehouse}</td>
+    <td>${statusBadge(r.status)}</td><td style="font-size:12px;color:var(--muted)">${r.by||'-'}</td>
+    <td style="font-size:12px;color:var(--muted)">${r.date}</td>
+    <td style="white-space:nowrap">
+      ${r.status!=='Done'?`<button class="btn btn-success" style="padding:4px 10px;font-size:11px;margin-right:4px" onclick="validateOp('receipt',${r.id})">✓ Validate</button><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="confirmDelete('receipt',${r.id},'${r.ref}')">✕</button>`:'<span style="color:var(--green);font-size:12px">✓ Validated</span>'}
+    </td></tr>`).join('')||eRow(9,'No receipts yet');
+}
+
+function renderDeliveries(){
+  document.getElementById('deliveriesBody').innerHTML=S.deliveries.map(d=>`
+    <tr><td><code style="font-size:12px">${d.ref}</code></td><td>${d.customer}</td><td>${d.product}</td>
+    <td style="color:var(--red);font-weight:700">-${d.qty}</td><td style="font-size:12px;color:var(--muted)">${d.warehouse}</td>
+    <td>${statusBadge(d.status)}</td><td style="font-size:12px;color:var(--muted)">${d.by||'-'}</td>
+    <td style="font-size:12px;color:var(--muted)">${d.date}</td>
+    <td style="white-space:nowrap">
+      ${d.status!=='Done'?`<button class="btn btn-success" style="padding:4px 10px;font-size:11px;margin-right:4px" onclick="validateOp('delivery',${d.id})">✓ Validate</button><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="confirmDelete('delivery',${d.id},'${d.ref}')">✕</button>`:'<span style="color:var(--green);font-size:12px">✓ Validated</span>'}
+    </td></tr>`).join('')||eRow(9,'No deliveries yet');
+}
+
+function renderTransfers(){
+  document.getElementById('transfersBody').innerHTML=S.transfers.map(t=>`
+    <tr><td><code style="font-size:12px">${t.ref}</code></td><td>${t.product}</td><td>${t.qty}</td>
+    <td style="font-size:12px">${t.from}</td><td style="font-size:12px">${t.to}</td>
+    <td>${statusBadge(t.status)}</td><td style="font-size:12px;color:var(--muted)">${t.by||'-'}</td>
+    <td style="font-size:12px;color:var(--muted)">${t.date}</td>
+    <td style="white-space:nowrap">
+      ${t.status!=='Done'?`<button class="btn btn-success" style="padding:4px 10px;font-size:11px;margin-right:4px" onclick="validateOp('transfer',${t.id})">✓ Validate</button><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="confirmDelete('transfer',${t.id},'${t.ref}')">✕</button>`:'<span style="color:var(--green);font-size:12px">✓ Validated</span>'}
+    </td></tr>`).join('')||eRow(9,'No transfers yet');
+}
+
+function renderAdjustments(){
+  document.getElementById('adjustmentsBody').innerHTML=S.adjustments.map(a=>`
+    <tr><td><code style="font-size:12px">${a.ref}</code></td><td>${a.product}</td>
+    <td>${a.oldQty}</td><td>${a.newQty}</td>
+    <td style="font-weight:700;color:${a.diff>=0?'var(--green)':'var(--red)'}">${a.diff>=0?'+':''}${a.diff}</td>
+    <td><span class="badge badge-gray">${a.reason}</span></td>
+    <td style="font-size:12px;color:var(--muted)">${a.by||'-'}</td>
+    <td style="font-size:12px;color:var(--muted)">${a.date}</td></tr>`).join('')||eRow(8,'No adjustments yet');
+}
+
+function renderHistory(){
+  const ico={Receipt:'📥',Delivery:'📤',Transfer:'🔄',Adjustment:'⚖️'};
+  const col={Receipt:'rgba(79,142,247,.12)',Delivery:'rgba(244,92,127,.12)',Transfer:'rgba(124,92,252,.12)',Adjustment:'rgba(240,180,41,.12)'};
+  let all=[
+    ...S.receipts.map(r=>({type:'Receipt',ref:r.ref,desc:`+${r.qty} ${r.product} from ${r.supplier} → ${r.warehouse}`,date:r.date,status:r.status,by:r.by||'-'})),
+    ...S.deliveries.map(d=>({type:'Delivery',ref:d.ref,desc:`-${d.qty} ${d.product} to ${d.customer} ← ${d.warehouse}`,date:d.date,status:d.status,by:d.by||'-'})),
+    ...S.transfers.map(t=>({type:'Transfer',ref:t.ref,desc:`${t.qty}x ${t.product}: ${t.from} → ${t.to}`,date:t.date,status:t.status,by:t.by||'-'})),
+    ...S.adjustments.map(a=>({type:'Adjustment',ref:a.ref,desc:`${a.product}: ${a.oldQty} → ${a.newQty} (${a.reason})`,date:a.date,status:'Done',by:a.by||'-'})),
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(S.histFilter!=='all') all=all.filter(e=>e.type===S.histFilter);
+  document.getElementById('historyTimeline').innerHTML=all.length
+    ?all.map(e=>`<div class="tl-item">
+      <div class="tl-dot" style="background:${col[e.type]}">${ico[e.type]}</div>
+      <div class="tl-info"><div class="tl-title"><b>${e.ref}</b> — ${e.type}</div><div class="tl-sub">${e.desc}</div><div style="font-size:11px;color:var(--muted);margin-top:4px">by ${e.by}</div></div>
+      <div style="text-align:right;flex-shrink:0"><div style="margin-bottom:4px">${statusBadge(e.status)}</div><div style="font-size:11px;color:var(--muted)">${e.date}</div></div>
+    </div>`).join('')
+    :'<div class="empty"><div class="eicon">📭</div><p>No history yet</p></div>';
+}
+function filterHistory(type,el){
+  document.querySelectorAll('#pageHistory .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); S.histFilter=type; renderHistory();
+}
+
+function renderWarehouses(){
+  document.getElementById('warehousesBody').innerHTML=S.warehouses.map(w=>{
+    const cnt=S.products.filter(p=>p.warehouse===w.name).length;
+    return `<tr><td><b>${w.name}</b></td><td>${w.location}</td><td>${w.manager||'—'}</td>
+    <td><span class="badge badge-blue">${cnt} product${cnt!==1?'s':''}</span></td>
+    <td><span class="badge badge-green">${w.status}</span></td>
+    <td><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="confirmDelete('warehouse',${w.id},'${esc(w.name)}')">Delete</button></td></tr>`;
+  }).join('')||eRow(6,'No warehouses yet');
+}
+
+function renderUsers(){
+  const users=getUsers();
+  document.getElementById('usersBody').innerHTML=users.length
+    ?users.map(u=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0">${u.name[0].toUpperCase()}</div>
+        <b>${u.name}</b> ${u.email===S.user?.email?'<span class="badge badge-blue" style="margin-left:4px">You</span>':''}
+      </div></td>
+      <td style="color:var(--muted)">${u.email}</td>
+      <td><span class="badge badge-purple">${u.role}</span></td>
+      <td style="color:var(--muted);font-size:12px">${u.registeredOn||'—'}</td>
+      <td>${u.email!==S.user?.email
+        ?`<button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="deleteUser('${u.email}')">Remove</button>`
+        :'<span style="color:var(--muted);font-size:12px">Current session</span>'
+      }</td></tr>`).join('')
+    :eRow(5,'No users registered yet');
+}
+
+// ════════════════════════════════════════════
+// CRUD
+// ════════════════════════════════════════════
+function addProduct(){
+  const name=g('pName'),sku=g('pSku').toUpperCase(),category=g('pCategory'),uom=g('pUom'),
+        stock=parseInt(g('pStock'))||0,threshold=parseInt(g('pThreshold'))||10,
+        warehouse=g('pWarehouse'),notes=g('pNotes');
+  if(!name||!sku) return toast('Product name and SKU are required','error');
+  if(!warehouse) return toast('Please select a warehouse','error');
+  if(S.products.find(p=>p.sku===sku)) return toast(`SKU "${sku}" already exists`,'error');
+  S.products.push({id:S.nextProductId++,name,sku,category,uom,stock,threshold,warehouse,notes});
+  saveAll(); closeModal('addProductModal'); clr(['pName','pSku','pStock','pThreshold','pNotes']);
+  toast('Product added: '+name,'success'); renderPage(S.currentPage); populateSelects();
+}
+
+function addReceipt(){
+  const supplier=g('rSupplier'),product=g('rProduct'),qty=parseInt(g('rQty')),
+        warehouse=g('rWarehouse'),status=g('rStatus'),notes=g('rNotes');
+  if(!supplier||!product||!qty||qty<1) return toast('Fill all required fields correctly','error');
+  const ref='REC-'+String(S.nextReceiptId).padStart(4,'0');
+  S.receipts.push({id:S.nextReceiptId++,ref,supplier,product,qty,warehouse,status,date:today(),notes,by:S.user?.name||'—'});
+  saveAll(); closeModal('receiptModal'); clr(['rSupplier','rQty','rNotes']);
+  toast('Receipt created: '+ref,'success'); renderPage(S.currentPage); updateBadges();
+}
+
+function addDelivery(){
+  const customer=g('dCustomer'),product=g('dProduct'),qty=parseInt(g('dQty')),
+        warehouse=g('dWarehouse'),status=g('dStatus');
+  if(!customer||!product||!qty||qty<1) return toast('Fill all required fields correctly','error');
+  const ref='DEL-'+String(S.nextDeliveryId).padStart(4,'0');
+  S.deliveries.push({id:S.nextDeliveryId++,ref,customer,product,qty,warehouse,status,date:today(),by:S.user?.name||'—'});
+  saveAll(); closeModal('deliveryModal'); clr(['dCustomer','dQty']);
+  toast('Delivery created: '+ref,'success'); renderPage(S.currentPage); updateBadges();
+}
+
+function addTransfer(){
+  const product=g('tProduct'),qty=parseInt(g('tQty')),from=g('tFrom'),to=g('tTo'),notes=g('tNotes');
+  if(!product||!qty||qty<1||!from||!to) return toast('Fill all required fields','error');
+  if(from===to) return toast('From and To locations cannot be the same','error');
+  const ref='TRF-'+String(S.nextTransferId).padStart(4,'0');
+  S.transfers.push({id:S.nextTransferId++,ref,product,qty,from,to,status:'Draft',date:today(),notes,by:S.user?.name||'—'});
+  saveAll(); closeModal('transferModal'); clr(['tQty','tNotes']);
+  toast('Transfer created: '+ref,'success'); renderPage(S.currentPage); updateBadges();
+}
+
+function addAdjustment(){
+  const product=g('aProduct'),newQty=parseInt(g('aNew')),reason=g('aReason');
+  if(!product||isNaN(newQty)||newQty<0) return toast('Fill all required fields correctly','error');
+  const p=findP(product);
+  if(!p) return toast('Product not found','error');
+  const oldQty=p.stock,diff=newQty-oldQty;
+  const ref='ADJ-'+String(S.nextAdjId).padStart(4,'0');
+  p.stock=newQty;
+  S.adjustments.push({id:S.nextAdjId++,ref,product,oldQty,newQty,diff,reason,date:today(),by:S.user?.name||'—'});
+  saveAll(); closeModal('adjustModal'); clr(['aNew']);
+  toast(`Adjustment: ${oldQty} → ${newQty} (${diff>=0?'+':''}${diff})`,'success');
+  renderPage(S.currentPage);
+}
+
+function addWarehouse(){
+  const name=g('wName'),location=g('wLocation'),manager=g('wManager');
+  if(!name||!location) return toast('Warehouse name and location are required','error');
+  if(S.warehouses.find(w=>w.name.toLowerCase()===name.toLowerCase())) return toast('Warehouse with that name already exists','error');
+  S.warehouses.push({id:S.nextWarehouseId++,name,location,manager,status:'Active'});
+  saveAll(); closeModal('warehouseModal'); clr(['wName','wLocation','wManager']);
+  toast('Warehouse added: '+name,'success'); renderPage(S.currentPage); populateSelects();
+}
+
+function validateOp(type,id){
+  if(type==='receipt'){
+    const r=S.receipts.find(x=>x.id===id); if(!r) return;
+    const p=findP(r.product);
+    if(p) p.stock+=r.qty;
+    r.status='Done';
+    toast(`${r.ref} validated — stock +${r.qty} ${p?.uom||''}`,'success');
+  } else if(type==='delivery'){
+    const d=S.deliveries.find(x=>x.id===id); if(!d) return;
+    const p=findP(d.product);
+    if(p&&p.stock<d.qty) return toast(`Not enough stock! Available: ${p.stock} ${p.uom}`,'error');
+    if(p) p.stock-=d.qty;
+    d.status='Done';
+    toast(`${d.ref} validated — stock -${d.qty} ${p?.uom||''}`,'success');
+  } else if(type==='transfer'){
+    const t=S.transfers.find(x=>x.id===id); if(!t) return;
+    const p=findP(t.product);
+    if(p) p.warehouse=t.to;
+    t.status='Done';
+    toast(`${t.ref} validated — ${t.product} now in ${t.to}`,'success');
+  }
+  saveAll(); renderPage(S.currentPage); updateBadges();
+}
+
+function deleteUser(email){
+  const u=getUsers().filter(x=>x.email!==email);
+  saveUsers(u); toast('User removed','success'); renderUsers();
+}
+
+// Confirm delete modal
+function confirmDelete(type,id,name){
+  document.getElementById('confirmMsg').innerHTML=`Are you sure you want to delete <b>"${name}"</b>?<br><span style="font-size:12px;color:var(--red)">This cannot be undone.</span>`;
+  document.getElementById('confirmOkBtn').onclick=()=>{doDelete(type,id);closeModal('confirmModal');};
+  openModal('confirmModal');
+}
+function doDelete(type,id){
+  if(type==='product')  S.products  =S.products.filter(p=>p.id!==id);
+  if(type==='receipt')  S.receipts  =S.receipts.filter(r=>r.id!==id);
+  if(type==='delivery') S.deliveries=S.deliveries.filter(d=>d.id!==id);
+  if(type==='transfer') S.transfers =S.transfers.filter(t=>t.id!==id);
+  if(type==='warehouse')S.warehouses=S.warehouses.filter(w=>w.id!==id);
+  saveAll(); toast('Deleted successfully','success'); renderPage(S.currentPage); populateSelects(); updateBadges();
+}
+
+// ════════════════════════════════════════════
+// ANALYTICS — Charts
+// ════════════════════════════════════════════
+let _charts={};
+function destroyChart(id){if(_charts[id]){_charts[id].destroy();delete _charts[id];}}
+
+function chartDefaults(){
+  return{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#6b7494',font:{family:'DM Sans',size:11}},position:'bottom'},tooltip:{backgroundColor:'#1c2030',borderColor:'#252a3a',borderWidth:1,titleColor:'#e8ecf5',bodyColor:'#6b7494'}},
+    scales:{x:{ticks:{color:'#6b7494',font:{size:11}},grid:{color:'rgba(37,42,58,.6)'}},y:{ticks:{color:'#6b7494',font:{size:11}},grid:{color:'rgba(37,42,58,.6)'}}}
+  };
+}
+
+function renderAnalytics(){
+  // Give DOM a tick to paint the canvases
+  setTimeout(()=>{
+    drawStockChart();
+    drawOpsTypeChart();
+    drawWarehouseChart();
+    drawActivityChart();
+    drawStatusChart();
+    drawCategoryChart();
+  },50);
+}
+
+function drawStockChart(){
+  destroyChart('stock');
+  const ctx=document.getElementById('chartStock');if(!ctx)return;
+  const names=S.products.map(p=>p.name);
+  const stocks=S.products.map(p=>p.stock);
+  const thresholds=S.products.map(p=>p.threshold);
+  const colors=S.products.map(p=>p.stock===0?'rgba(244,92,127,.7)':p.stock<=p.threshold?'rgba(240,180,41,.7)':'rgba(34,211,160,.7)');
+  _charts.stock=new Chart(ctx,{type:'bar',data:{labels:names,datasets:[
+    {label:'Current Stock',data:stocks,backgroundColor:colors,borderRadius:6,borderSkipped:false},
+    {label:'Threshold',data:thresholds,type:'line',borderColor:'rgba(79,142,247,.6)',backgroundColor:'transparent',pointBackgroundColor:'rgba(79,142,247,.8)',tension:.3,borderDash:[4,4]}
+  ]},options:{...chartDefaults(),plugins:{...chartDefaults().plugins,legend:{...chartDefaults().plugins.legend}}}});
+}
+
+function drawOpsTypeChart(){
+  destroyChart('opstype');
+  const ctx=document.getElementById('chartOpsType');if(!ctx)return;
+  _charts.opstype=new Chart(ctx,{type:'doughnut',data:{
+    labels:['Receipts','Deliveries','Transfers','Adjustments'],
+    datasets:[{data:[S.receipts.length,S.deliveries.length,S.transfers.length,S.adjustments.length],
+      backgroundColor:['rgba(34,211,160,.75)','rgba(244,92,127,.75)','rgba(124,92,252,.75)','rgba(240,180,41,.75)'],
+      borderColor:['#22d3a0','#f45c7f','#7c5cfc','#f0b429'],borderWidth:2,hoverOffset:8}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6b7494',font:{family:'DM Sans',size:11}},position:'bottom'},tooltip:{backgroundColor:'#1c2030',borderColor:'#252a3a',borderWidth:1,titleColor:'#e8ecf5',bodyColor:'#6b7494'}}}});
+}
+
+function drawWarehouseChart(){
+  destroyChart('wh');
+  const ctx=document.getElementById('chartWarehouse');if(!ctx)return;
+  const whMap={};
+  S.products.forEach(p=>{whMap[p.warehouse]=(whMap[p.warehouse]||0)+1;});
+  _charts.wh=new Chart(ctx,{type:'bar',data:{
+    labels:Object.keys(whMap),
+    datasets:[{label:'Products',data:Object.values(whMap),backgroundColor:'rgba(79,142,247,.7)',borderColor:'#4f8ef7',borderWidth:2,borderRadius:6,borderSkipped:false}]
+  },options:chartDefaults()});
+}
+
+function drawActivityChart(){
+  destroyChart('activity');
+  const ctx=document.getElementById('chartActivity');if(!ctx)return;
+  const days=14;const labels=[],receipts=[],deliveries=[],transfers=[];
+  for(let i=days-1;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    labels.push(ds.slice(5));
+    receipts.push(S.receipts.filter(r=>r.date===ds).length);
+    deliveries.push(S.deliveries.filter(d=>d.date===ds).length);
+    transfers.push(S.transfers.filter(t=>t.date===ds).length);
+  }
+  _charts.activity=new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'Receipts',data:receipts,borderColor:'#22d3a0',backgroundColor:'rgba(34,211,160,.1)',tension:.4,fill:true,pointBackgroundColor:'#22d3a0'},
+    {label:'Deliveries',data:deliveries,borderColor:'#f45c7f',backgroundColor:'rgba(244,92,127,.1)',tension:.4,fill:true,pointBackgroundColor:'#f45c7f'},
+    {label:'Transfers',data:transfers,borderColor:'#7c5cfc',backgroundColor:'rgba(124,92,252,.1)',tension:.4,fill:true,pointBackgroundColor:'#7c5cfc'},
+  ]},options:chartDefaults()});
+}
+
+function drawStatusChart(){
+  destroyChart('status');
+  const ctx=document.getElementById('chartStatus');if(!ctx)return;
+  const inStock=S.products.filter(p=>p.stock>p.threshold).length;
+  const low=S.products.filter(p=>p.stock>0&&p.stock<=p.threshold).length;
+  const out=S.products.filter(p=>p.stock===0).length;
+  _charts.status=new Chart(ctx,{type:'pie',data:{
+    labels:['In Stock','Low Stock','Out of Stock'],
+    datasets:[{data:[inStock,low,out],backgroundColor:['rgba(34,211,160,.75)','rgba(240,180,41,.75)','rgba(244,92,127,.75)'],borderColor:['#22d3a0','#f0b429','#f45c7f'],borderWidth:2,hoverOffset:8}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6b7494',font:{family:'DM Sans',size:11}},position:'bottom'},tooltip:{backgroundColor:'#1c2030',borderColor:'#252a3a',borderWidth:1,titleColor:'#e8ecf5',bodyColor:'#6b7494'}}}});
+}
+
+function drawCategoryChart(){
+  destroyChart('category');
+  const ctx=document.getElementById('chartCategory');if(!ctx)return;
+  const catMap={};
+  S.products.forEach(p=>{catMap[p.category]=(catMap[p.category]||0)+1;});
+  const palette=['rgba(79,142,247,.75)','rgba(124,92,252,.75)','rgba(34,211,160,.75)','rgba(244,92,127,.75)','rgba(240,180,41,.75)','rgba(79,200,247,.75)','rgba(200,92,252,.75)','rgba(34,180,100,.75)'];
+  _charts.category=new Chart(ctx,{type:'polarArea',data:{
+    labels:Object.keys(catMap),
+    datasets:[{data:Object.values(catMap),backgroundColor:palette.slice(0,Object.keys(catMap).length),borderWidth:2}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6b7494',font:{family:'DM Sans',size:11},boxWidth:12},position:'bottom'},tooltip:{backgroundColor:'#1c2030',borderColor:'#252a3a',borderWidth:1,titleColor:'#e8ecf5',bodyColor:'#6b7494'}},scales:{r:{ticks:{color:'#6b7494',backdropColor:'transparent'},grid:{color:'rgba(37,42,58,.6)'}}}}});
+}
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+function g(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function clr(ids){ids.forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});}
+function today(){return new Date().toISOString().slice(0,10);}
+function findP(name){return S.products.find(p=>p.name===name);}
+function esc(s){return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+function eRow(cols,msg){return `<tr><td colspan="${cols}" style="text-align:center;padding:40px;color:var(--muted)">${msg}</td></tr>`;}
+
+function statusBadge(s){
+  const m={Done:'badge-green',Waiting:'badge-yellow',Ready:'badge-blue',Draft:'badge-gray',Canceled:'badge-red'};
+  return `<span class="badge ${m[s]||'badge-gray'}">${s}</span>`;
+}
+function typeBadge(t){
+  const m={Receipt:'badge-green',Delivery:'badge-red',Transfer:'badge-purple',Adjustment:'badge-yellow'};
+  return `<span class="badge ${m[t]||'badge-gray'}">${t}</span>`;
+}
+
+function updateBadges(){
+  document.getElementById('badgeReceipts').textContent  =S.receipts.filter(r=>r.status!=='Done'&&r.status!=='Canceled').length;
+  document.getElementById('badgeDeliveries').textContent=S.deliveries.filter(d=>d.status!=='Done'&&d.status!=='Canceled').length;
+  document.getElementById('badgeTransfers').textContent =S.transfers.filter(t=>t.status!=='Done'&&t.status!=='Canceled').length;
+}
+
+function populateSelects(){
+  const wO=S.warehouses.map(w=>`<option value="${w.name}">${w.name}</option>`).join('');
+  const pO=S.products.map(p=>`<option value="${p.name}">${p.name} (${p.sku})</option>`).join('');
+  ['pWarehouse','rWarehouse','dWarehouse'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=wO;});
+  ['rProduct','dProduct','tProduct','aProduct'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=pO;});
+  ['tFrom','tTo'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=wO;});
+}
+
+function fillCurrentStock(){
+  const name=g('aProduct');const p=findP(name);
+  const e=document.getElementById('aCurrent');if(e)e.value=p?`${p.stock} ${p.uom}`:'';
+}
+
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  populateSelects();
+  if(id==='adjustModal') setTimeout(fillCurrentStock,50);
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}));
+
+function toast(msg,type='success'){
+  const w=document.getElementById('toastWrap');
+  const t=document.createElement('div');
+  t.className=`toast toast-${type}`;
+  t.textContent=(type==='success'?'✓ ':type==='error'?'✕ ':'ℹ ')+msg;
+  w.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(()=>t.remove(),400);},3500);
+}
+
+function globalSearch(q){
+  if(!q.trim()){renderPage(S.currentPage);return;}
+  const ql=q.toLowerCase();
+  if(S.currentPage==='products'){
+    const filtered=S.products.filter(p=>
+      p.name.toLowerCase().includes(ql)||p.sku.toLowerCase().includes(ql)||
+      p.category.toLowerCase().includes(ql)||p.warehouse.toLowerCase().includes(ql));
+    renderProductRows(filtered);
+  }
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+(function(){
+  // Seed default admin user if no users exist
+  const users=getUsers();
+  if(users.length===0){
+    users.push({id:1,name:'Admin',role:'Inventory Manager',email:'admin@coreinventory.com',password:'password123',registeredOn:today()});
+    saveUsers(users);
+  }
+  document.getElementById('appShell').style.display='none';
+  checkSession(); // auto-login if session cookie exists
+})();
+</script>
+</body>
+</html>
